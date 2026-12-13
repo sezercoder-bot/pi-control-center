@@ -4,7 +4,25 @@
 
 Raspberry Pi OS ve Linux için yerel izleme paneli. CPU, RAM, disk ve varsa ilk termal bölgenin sıcaklığını gösterir. Geçmişi duraklatabilir ve son ölçümü JSON olarak indirebilirsin.
 
-Local Linux dashboard with 3-second updates, 60 CPU samples and a JSON snapshot download. Uses Python 3.10+ and psutil. The compiled browser script is included.
+Local Linux dashboard with 3-second updates, 60 CPU samples and a JSON snapshot download. The Go service embeds the TypeScript dashboard and reads Linux counters directly. The existing Python service remains an alternative.
+
+```sh
+go test ./...
+go build -o pi-panel .
+./pi-panel
+```
+
+Linux üzerinde Go 1.22+ ile derle. ARM64 Raspberry Pi OS için aşağıdaki komutla tek bir çalıştırılabilir dosya üret. Yalnızca bu dosyayı Pi'ye kopyalayıp orada çalıştır.
+
+Cross-compile for 64-bit Raspberry Pi OS from a POSIX shell. Only the binary needs to be copied. The service listens on loopback and reports a missing thermal sensor as JSON null.
+
+```sh
+GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -o pi-panel-arm64 .
+```
+
+### Python seçeneği / Python alternative
+
+Run only one service at a time. Both use the same port and JSON fields. The machine name uses Go architecture labels such as arm64 on the Go service.
 
 ```sh
 python3 -m venv .venv
