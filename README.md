@@ -41,3 +41,13 @@ psutil gerekir. / Install the listed dependency first.
 ```sh
 python3 -m unittest -v
 ```
+
+## Geçmiş ve dışa aktarma / History and export
+
+Panel son 60 ölçümün CPU ortalamasını ve en yüksek değerini gösterir. Geçmiş CSV düğmesi bu ölçümleri indirir. Duraklatma sırasında geçmiş korunur. Sayfa yenilenince silinir.
+
+CSV uses browser UTC timestamps and includes CPU, RAM, disk percentages and temperature in Celsius. An unavailable temperature is blank. JSON still exports just the latest sample. No history is written to the server. Run the simulated dashboard test with Node.js 20+ from this folder.
+
+~~~sh
+node test-panel.mjs
+~~~

@@ -12,7 +12,15 @@ const fields = [
     ["cpu", "İşlemci"], ["ram", "Bellek"], ["disk", "Disk"], ["temp", "Sıcaklık"]
 ] as const
 const canvas = document.querySelector("canvas")!
-const historyValues: number[] = []
+type Reading = Pick<Sample, "cpu" | "ram" | "disk" | "temp"> & { utc: string }
+const readings: Reading[] = []
+const csvButton = byId("csv") as HTMLButtonElement
+
+function toCsv(rows: Reading[]) {
+    const header = "utc,cpu_percent,ram_percent,disk_percent,temp_c"
+    const body = rows.map(r => [r.utc, r.cpu, r.ram, r.disk, r.temp ?? ""].join(","))
+    return [header, ...body].join("\r\n") + "\r\n"
+}
 const saveButton = byId("save") as HTMLButtonElement
 let paused = false
 let busy = false
@@ -34,8 +42,12 @@ function render(sample: Sample) {
         bar.hidden = value === null
         bar.value = value ?? 0
     }
-    historyValues.push(sample.cpu)
-    if (historyValues.length > 60) historyValues.shift()
+    const {cpu, ram, disk, temp} = sample
+    readings.push({utc: new Date().toISOString(), cpu, ram, disk, temp})
+    if (readings.length > 60) readings.shift()
+    const historyValues = readings.map(r => r.cpu)
+    const avg = historyValues.reduce((a,b) => a+b, 0) / historyValues.length
+    byId("trend").textContent = `${readings.length} ölçüm · Ortalama %${avg.toFixed(1)} · En yüksek %${Math.max(...historyValues).toFixed(1)}`
     const ctx = canvas.getContext("2d")!
     ctx.clearRect(0, 0, canvas.width, canvas.height)
     historyValues.forEach((value, index) => {
@@ -53,9 +65,11 @@ async function refresh() {
         if (!response.ok) throw new Error()
         const sample: Sample = await response.json()
         if (paused) return
+        if (![sample.cpu, sample.ram, sample.disk, sample.uptime].every(Number.isFinite)
+            || (sample.temp !== null && !Number.isFinite(sample.temp))) throw new Error("Invalid sample")
         render(sample)
         latest = sample
-        saveButton.disabled = false
+        saveButton.disabled = csvButton.disabled = false
         byId("status").textContent = "Son ölçüm " + new Date().toLocaleTimeString("tr-TR")
     } catch {
         if (!paused) byId("status").textContent = "Bağlantı kesildi · yeniden deneniyor"
@@ -70,13 +84,14 @@ byId("pause").onclick = () => {
     if (paused) byId("status").textContent = "Duraklatıldı"
     else refresh()
 }
-saveButton.onclick = () => {
-    const file = new Blob([JSON.stringify(latest, null, 2)], {type: "application/json"})
+function save(name: string, file: Blob) {
     const link = document.createElement("a")
     link.href = URL.createObjectURL(file)
-    link.download = "pi-stats.json"
+    link.download = name
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
+saveButton.onclick = () => save("pi-stats.json", new Blob([JSON.stringify(latest, null, 2)], {type: "application/json"}))
+csvButton.onclick = () => save("pi-history.csv", new Blob([toCsv(readings)], {type: "text/csv;charset=utf-8"}))
 refresh()
 setInterval(refresh, 3000)
