@@ -14,7 +14,7 @@ const context = vm.createContext({
     document: {
         getElementById: get,
         createElement: get,
-        querySelector: () => ({getContext: () => ({clearRect() {}, fillRect() {}})})
+        querySelector: () => ({height:160, width:900, getContext: () => ({clearRect() {}, fillRect() {}})})
     },
     Blob, AbortSignal,
     URL: {createObjectURL(blob) {file = blob; return "blob:test"}},
@@ -40,3 +40,17 @@ assert.match(lines[60], /,60,20,10,$/)
 get("save").onclick()
 assert.equal(JSON.parse(await file.text()).cpu, 60)
 console.log("Rolling history, pause, CSV and JSON passed")
+const select = get("metric")
+select.value = "ram"
+select.onchange()
+assert.match(get("trend").textContent, /Bellek.*P95 %20.0/)
+select.value = "temp"
+select.onchange()
+assert.match(get("trend").textContent, /Ölçüm yok/)
+sample.temp = 63
+get("pause").onclick()
+await new Promise(resolve => setImmediate(resolve))
+assert.match(get("trend").textContent, /P95 63.0 °C · Eksik 59/)
+select.value = "disk"
+select.onchange()
+assert.match(get("trend").textContent, /Disk.*P95 %10.0/)

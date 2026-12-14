@@ -11,7 +11,7 @@ header,footer{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-co
 h1{font-size:clamp(28px,5vw,52px);letter-spacing:-.05em;margin:.3em 0}
 h2{font-size:15px;font-weight:500;color:#bdc4c5;margin:0}
 p,small{color:#aab5b9}
-button{background:#22282b;color:white;border:1px solid #394348;padding:12px 16px;border-radius:12px;cursor:pointer;font:inherit}
+select,button{background:#22282b;color:white;border:1px solid #394348;padding:12px 16px;border-radius:12px;cursor:pointer;font:inherit}
 button:hover,button:focus-visible{border-color:#edbc72}
 button:disabled{opacity:.5}
 section{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:36px 0}
@@ -26,9 +26,13 @@ canvas{width:100%;height:115px;display:block;margin:12px 0 24px}
 <header><h1>Pi Control Center</h1><button id="pause">Duraklat</button></header>
 <p id="machine">Sistem bilgisi alınıyor…</p>
 <section id="cards"></section>
-<h2>İşlemci geçmişi · son 60 ölçüm</h2>
+<header><h2>Son 60 ölçüm</h2>
+<label>Grafik <select id="metric">
+<option value="cpu">CPU</option><option value="ram">Bellek</option>
+<option value="disk">Disk</option><option value="temp">Sıcaklık</option>
+</select></label></header>
 <p id="trend">İlk ölçüm bekleniyor…</p>
-<canvas width="900" height="160" aria-label="İşlemci kullanımının zaman içindeki değişimi"></canvas>
+<canvas width="900" height="160" aria-label="Seçilen ölçümün zaman içindeki değişimi"></canvas>
 <footer><small id="status" role="status">Bağlanıyor…</small><button id="csv" disabled>Geçmiş CSV</button><button id="save" disabled>JSON indir</button></footer>
 </main>
 <script src="app.js"></script>

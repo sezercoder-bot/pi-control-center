@@ -45,15 +45,38 @@ function render(sample: Sample) {
     const {cpu, ram, disk, temp} = sample
     readings.push({utc: new Date().toISOString(), cpu, ram, disk, temp})
     if (readings.length > 60) readings.shift()
-    const historyValues = readings.map(r => r.cpu)
-    const avg = historyValues.reduce((a,b) => a+b, 0) / historyValues.length
-    byId("trend").textContent = `${readings.length} ölçüm · Ortalama %${avg.toFixed(1)} · En yüksek %${Math.max(...historyValues).toFixed(1)}`
+    drawHistory()
+}
+
+const metric = byId("metric") as HTMLSelectElement
+metric.onchange = drawHistory
+
+function drawHistory() {
+    const index = fields.findIndex(([key]) => key === metric.value)
+    const [key, label] = fields[Math.max(0, index)]
+    const series = readings.map(r => r[key])
+    const values = series.filter((v): v is number => v !== null)
     const ctx = canvas.getContext("2d")!
     ctx.clearRect(0, 0, canvas.width, canvas.height)
-    historyValues.forEach((value, index) => {
-        ctx.fillStyle = "#edbc72"
-        const height = Math.max(2, value * 1.6)
-        ctx.fillRect(index * 15, 160 - height, 11, height)
+    if (!values.length) {
+        byId("trend").textContent = label + " · Ölçüm yok"
+        return
+    }
+    const avg = values.reduce((a,b) => a+b, 0) / values.length
+    const fmt = (v: number) => key === "temp" ? v.toFixed(1) + " °C" : "%" + v.toFixed(1)
+    const ordered = [...values].sort((a,b) => a-b)
+    const p95 = ordered[Math.ceil(values.length * .95) - 1]
+    const missing = readings.length - values.length
+    byId("trend").textContent = label + " · " + values.length + " ölçüm · Ortalama " +
+        fmt(avg) + " · En yüksek " + fmt(Math.max(...values)) + " · P95 " + fmt(p95) +
+        (missing ? " · Eksik " + missing : "")
+    const low = Math.min(0, ...values)
+    const high = Math.max(100, ...values)
+    series.forEach((value, i) => {
+        if (value === null) return
+        ctx.fillStyle = value >= p95 ? "#edbc72" : "#72cbbd"
+        const height = Math.max(2, (value-low) / (high-low) * canvas.height)
+        ctx.fillRect(i * 15, canvas.height - height, 11, height)
     })
 }
 

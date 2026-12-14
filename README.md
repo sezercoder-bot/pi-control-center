@@ -51,3 +51,9 @@ CSV uses browser UTC timestamps and includes CPU, RAM, disk percentages and temp
 ~~~sh
 node test-panel.mjs
 ~~~
+
+## Ölçüm seçimi / Switch chart
+
+CPU, bellek, disk ve sıcaklık arasında grafik menüsünden geçiş yap. Duraklatınca da önceki 60 ölçümü inceleyebilirsin. Eksik sıcaklıklar sıfır kabul edilmez.
+
+The gold bars mark values at or above the nearest-rank 95th percentile of available samples. Gaps retain their original time slots. Changing the chart does not change CSV exports. Run `node test-panel.mjs` for simulated readings and missing-sensor coverage.
